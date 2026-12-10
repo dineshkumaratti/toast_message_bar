@@ -68,7 +68,9 @@ class ToastMessageBarHelper {
 
   static ToastMessageBar createLoading(
       {required String message,
-      required LinearProgressIndicator linearProgressIndicator,
+      @Deprecated('Ignored; the bar draws its own indicator from '
+          'progressIndicatorController. Will be removed in 2.0.0.')
+      LinearProgressIndicator? linearProgressIndicator,
       String? title,
       Duration duration = const Duration(seconds: 3),
       AnimationController? progressIndicatorController,

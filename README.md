@@ -30,7 +30,7 @@
 
 ```yaml
 dependencies:
-  flutter_toast_message_bar: ^1.0.0
+  flutter_toast_message_bar: ^1.0.1
 ```
 
 ```dart

@@ -1,3 +1,10 @@
+## 1.0.1
+
+- `ToastMessageBarHelper.createLoading` no longer requires `linearProgressIndicator`.
+  It was never used, so it is now optional and deprecated, and will be removed in 2.0.0.
+  The bar draws its own indicator from `progressIndicatorController`.
+- Added tests for theming, action buttons and `createLoading`.
+
 ## 1.0.0
 
 - Works with current Flutter and Dart 3 (Flutter 3.22+).

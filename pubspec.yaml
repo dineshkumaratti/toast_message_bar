@@ -2,7 +2,7 @@ name: flutter_toast_message_bar
 description: >-
   Animated toast and snackbar messages for Flutter: success, info, error,
   action, loading and input bars, at the top or bottom, with swipe to dismiss.
-version: 1.0.0
+version: 1.0.1
 homepage: https://github.com/dineshkumaratti/toast_message_bar
 repository: https://github.com/dineshkumaratti/toast_message_bar
 issue_tracker: https://github.com/dineshkumaratti/toast_message_bar/issues

@@ -1,0 +1,23 @@
+# Same as .gitignore (pub reads only this file when it exists), plus repo-only files.
+*.class
+*.log
+*.swp
+.DS_Store
+*.iml
+.idea/
+/pubspec.lock
+**/doc/api/
+.dart_tool/
+.packages
+build/
+
+.github/
+google*.html
+example/android/
+example/ios/
+example/linux/
+example/macos/
+example/windows/
+example/web/
+example/.metadata
+example/pubspec.lock

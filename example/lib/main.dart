@@ -1,139 +1,191 @@
 import 'package:flutter/material.dart';
-import 'package:toast_message_bar/toast_message_bar.dart';
+import 'package:flutter_toast_message_bar/toast_message_bar.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const ExampleApp());
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ExampleApp extends StatelessWidget {
+  const ExampleApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    // Opening the web build with ?showcase renders every bar at once, for screenshots.
+    final showcase = Uri.base.queryParameters.containsKey('showcase');
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Toast Message Bar',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // Try running your application with "flutter run". You'll see the
-        // application has a blue toolbar. Then, without quitting the app, try
-        // changing the primarySwatch below to Colors.green and then invoke
-        // "hot reload" (press "r" in the console where you ran "flutter run",
-        // or simply save your changes to "hot reload" in a Flutter IDE).
-        // Notice that the counter didn't reset back to zero; the application
-        // is not restarted.
-        primarySwatch: Colors.blue,
-      ),
-      home: const MyHomePage(title: 'Flutter Toast Message Bar Demo'),
+          colorSchemeSeed: const Color(0xFF38BDF8), useMaterial3: true),
+      home: showcase ? const ShowcasePage() : const DemoPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class DemoPage extends StatefulWidget {
+  const DemoPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<DemoPage> createState() => _DemoPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _DemoPageState extends State<DemoPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _upload =
+      AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
-  Future<void> _incrementCounter() async {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+  @override
+  void dispose() {
+    _upload.dispose();
+    super.dispose();
+  }
+
+  void _success() => ToastMessageBarHelper.createSuccess(
+        title: 'Payment received',
+        message: 'Your order #4821 is confirmed.',
+      ).show(context);
+
+  void _info() => ToastMessageBarHelper.createInformation(
+        title: 'New version available',
+        message: 'Restart the app to update.',
+      ).show(context);
+
+  void _error() => ToastMessageBarHelper.createError(
+        title: 'Upload failed',
+        message: 'Check your connection and try again.',
+      ).show(context);
+
+  void _action() {
+    late ToastMessageBar<bool> bar;
+    bar = ToastMessageBar<bool>(
+      message: 'Message archived',
+      margin: const EdgeInsets.all(12),
+      borderRadius: BorderRadius.circular(12),
+      mainButton: TextButton(
+        onPressed: () => bar.dismiss(true),
+        child: const Text('UNDO', style: TextStyle(color: Color(0xFF38BDF8))),
+      ),
+      duration: const Duration(seconds: 4),
+    );
+    bar.show(context).then((undo) {
+      if (undo == true && mounted) {
+        ToastMessageBarHelper.createInformation(message: 'Restored')
+            .show(context);
+      }
     });
   }
 
+  void _loading() {
+    _upload.forward(from: 0);
+    ToastMessageBar(
+      title: 'Uploading photos',
+      message: '3 of 12 files',
+      showProgressIndicator: true,
+      progressIndicatorController: _upload,
+      progressIndicatorBackgroundColor: Colors.white24,
+      duration: const Duration(seconds: 3),
+    ).show(context);
+  }
+
+  void _top() => ToastMessageBar(
+        title: 'Top position',
+        message: 'Swipe up to dismiss.',
+        toastMessageBarPosition: ToastMessageBarPosition.top,
+        margin: const EdgeInsets.all(12),
+        borderRadius: BorderRadius.circular(12),
+        backgroundGradient: const LinearGradient(
+            colors: [Color(0xFF6366F1), Color(0xFF38BDF8)]),
+        duration: const Duration(seconds: 3),
+      ).show(context);
+
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final actions = {
+      'Success': _success,
+      'Info': _info,
+      'Error': _error,
+      'Action with undo': _action,
+      'Loading': _loading,
+      'Top with gradient': _top,
+    };
     return Scaffold(
-      appBar: AppBar(
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // in the middle of the parent.
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text(
-              'Click the add button for the toast to appear',
+      appBar: AppBar(title: const Text('Toast Message Bar')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          for (final entry in actions.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: FilledButton.tonal(
+                  onPressed: entry.value, child: Text(entry.key)),
             ),
-            const Text(
-              'You have pushed the button this many times:',
-            ),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          await _incrementCounter();
-
-          /// ignore: use_build_context_synchronously
-          await FlutterToastMessageBar(
-            ///Add background color for your toast message
-            backgroundColor: HexColor('#008B98'),
-
-            ///Add title for your toast message
-            title: 'Add your custom title here',
-
-            ///Add title color for your toast
-            titleColor: Colors.white,
-
-            ///Add message for your toast
-            message: 'Add your custom message here !!',
-
-            ///Add message color for your toast message
-            messageColor: Colors.white,
-
-            ///Add duration to display the message
-            duration: const Duration(seconds: 3),
-          ).show(context);
-        },
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+        ],
       ),
     );
   }
 }
 
-class HexColor extends Color {
-  static int _getColorFromHex(String hexColor) {
-    hexColor = hexColor.toUpperCase().replaceAll("#", "");
-    if (hexColor.length == 6) {
-      hexColor = "FF$hexColor";
-    }
-    return int.parse(hexColor, radix: 16);
-  }
+class ShowcasePage extends StatelessWidget {
+  const ShowcasePage({super.key});
 
-  HexColor(final String hexColor) : super(_getColorFromHex(hexColor));
+  @override
+  Widget build(BuildContext context) {
+    final rounded = BorderRadius.circular(12);
+    final bars = <Widget>[
+      ToastMessageBar(
+        title: 'Payment received',
+        message: 'Your order #4821 is confirmed.',
+        icon: Icon(Icons.check_circle, color: Colors.green[300]),
+        leftBarIndicatorColor: Colors.green[300],
+        borderRadius: rounded,
+        shouldIconPulse: false,
+      ),
+      ToastMessageBar(
+        title: 'New version available',
+        message: 'Restart the app to update.',
+        icon: Icon(Icons.info_outline, color: Colors.blue[300]),
+        leftBarIndicatorColor: Colors.blue[300],
+        borderRadius: rounded,
+        shouldIconPulse: false,
+      ),
+      ToastMessageBar(
+        title: 'Upload failed',
+        message: 'Check your connection and try again.',
+        icon: Icon(Icons.warning, color: Colors.red[300]),
+        leftBarIndicatorColor: Colors.red[300],
+        borderRadius: rounded,
+        shouldIconPulse: false,
+      ),
+      ToastMessageBar(
+        message: 'Message archived',
+        borderRadius: rounded,
+        mainButton: TextButton(
+          onPressed: () {},
+          child: const Text('UNDO', style: TextStyle(color: Color(0xFF38BDF8))),
+        ),
+      ),
+      ToastMessageBar(
+        title: 'Fully customisable',
+        message: 'Gradients, borders, shadows, blur and position.',
+        borderRadius: rounded,
+        backgroundGradient: const LinearGradient(
+            colors: [Color(0xFF6366F1), Color(0xFF38BDF8)]),
+      ),
+    ];
+    return Scaffold(
+      backgroundColor: const Color(0xFFF1F5F9),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final bar in bars)
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: bar),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

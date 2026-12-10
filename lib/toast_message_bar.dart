@@ -1,4 +1,5 @@
-library flutter_toast_message_bar;
+// Based on another_flushbar (MIT), © 2018-2022 André Haueisen Batista de Lima and Hamid Wakili.
+library;
 
 import 'dart:async';
 import 'dart:ui';
@@ -8,16 +9,18 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_toast_message_bar/utils/toast_message_bar_route.dart'
     as route;
 
+export 'utils/toast_message_bar_helper.dart';
+
 const String toastMessageBarRouteName = '/toastMessageBarRoute';
 
 typedef ToastMessageBarStatusCallback = void Function(
     ToastMessageBarStatus? status);
 typedef OnTap = void Function(ToastMessageBar toastMessageBar);
 
-/// ignore: must_be_immutable
+// ignore: must_be_immutable
 class ToastMessageBar<T> extends StatefulWidget {
   ToastMessageBar(
-      {Key? key,
+      {super.key,
       this.title,
       this.titleColor,
       this.titleSize,
@@ -54,20 +57,17 @@ class ToastMessageBar<T> extends StatefulWidget {
       this.forwardAnimationCurve = Curves.easeOutCirc,
       this.reverseAnimationCurve = Curves.easeOutCirc,
       this.animationDuration = const Duration(seconds: 1),
-      ToastMessageBarStatusCallback? onStatusChanged,
+      this.onStatusChanged,
       this.barBlur = 0.0,
       this.blockBackgroundInteraction = false,
       this.routeBlur,
       this.routeColor,
       this.userInputForm,
       this.endOffset,
-      this.toastMessageBarRoute})
-      : super(key: key) {
-    onStatusChanged = onStatusChanged ?? (status) {};
-  }
+      this.toastMessageBarRoute});
 
-  /// Call your toast message
-  ToastMessageBarStatusCallback? onStatusChanged;
+  /// Called whenever the bar starts appearing, is shown, starts hiding or is dismissed.
+  final ToastMessageBarStatusCallback? onStatusChanged;
 
   ///Add title for your toast message
 
@@ -175,21 +175,14 @@ class ToastMessageBar<T> extends StatefulWidget {
 
   route.ToastMessageBarRoute<T?>? toastMessageBarRoute;
 
-  /// Initializing the Toast CallBack
-  void initState() {
-    onStatusChanged = onStatusChanged;
-  }
-
-  ///Adding Route for ToastMessage
-
+  /// Shows the bar above the current route and completes when it is dismissed.
   Future<T?> show(BuildContext context) async {
-    toastMessageBarRoute = route.showToastMessageBar<T>(
-      context: context,
+    final barRoute = route.ToastMessageBarRoute<T?>(
       toastMessageBar: this,
-    ) as route.ToastMessageBarRoute<T?>;
-
-    return await Navigator.of(context, rootNavigator: false)
-        .push(toastMessageBarRoute as Route<T>);
+      settings: const RouteSettings(name: toastMessageBarRouteName),
+    );
+    toastMessageBarRoute = barRoute;
+    return Navigator.of(context, rootNavigator: false).push<T?>(barRoute);
   }
 
   /// Adding Dismiss functionality to close the Toast
@@ -241,7 +234,7 @@ class ToastMessageBar<T> extends StatefulWidget {
   }
 
   @override
-  State createState() => _ToastMessageBarState<T?>();
+  State<ToastMessageBar<T>> createState() => _ToastMessageBarState<T>();
 }
 
 class _ToastMessageBarState<K extends Object?> extends State<ToastMessageBar<K>>
@@ -294,7 +287,7 @@ class _ToastMessageBarState<K extends Object?> extends State<ToastMessageBar<K>>
   @override
   void dispose() {
     _fadeController?.dispose();
-    widget.progressIndicatorController?.dispose();
+    _progressAnimation?.dispose();
 
     _focusAttachment.detach();
     _focusNode!.dispose();
@@ -391,7 +384,7 @@ class _ToastMessageBarState<K extends Object?> extends State<ToastMessageBar<K>>
                 return _emptyWidget;
               }
               return ClipRRect(
-                borderRadius: widget.borderRadius!,
+                borderRadius: widget.borderRadius ?? BorderRadius.zero,
                 child: BackdropFilter(
                   filter: ImageFilter.blur(
                       sigmaX: widget.barBlur, sigmaY: widget.barBlur),

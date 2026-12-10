@@ -8,7 +8,7 @@ import '../toast_message_bar.dart';
 class ToastMessageBarRoute<T> extends OverlayRoute<T> {
   final ToastMessageBar toastMessageBar;
   final Builder _builder;
-  final Completer<T> _transitionCompleter = Completer<T>();
+  final Completer<T?> _transitionCompleter = Completer<T?>();
   final ToastMessageBarStatusCallback? _onStatusChanged;
 
   Animation<double>? _filterBlurAnimation;
@@ -22,7 +22,7 @@ class ToastMessageBarRoute<T> extends OverlayRoute<T> {
 
   ToastMessageBarRoute({
     required this.toastMessageBar,
-    RouteSettings? settings,
+    super.settings,
   })  : _builder = Builder(builder: (BuildContext innerContext) {
           return GestureDetector(
             onTap: toastMessageBar.onTap != null
@@ -31,8 +31,7 @@ class ToastMessageBarRoute<T> extends OverlayRoute<T> {
             child: toastMessageBar,
           );
         }),
-        _onStatusChanged = toastMessageBar.onStatusChanged,
-        super(settings: settings) {
+        _onStatusChanged = toastMessageBar.onStatusChanged {
     _configureAlignment(toastMessageBar.toastMessageBarPosition);
   }
 
@@ -61,17 +60,13 @@ class ToastMessageBarRoute<T> extends OverlayRoute<T> {
     }
   }
 
-  Future<T> get completed => _transitionCompleter.future;
+  Future<T?> get completed => _transitionCompleter.future;
   bool get opaque => false;
 
   @override
-  Future<RoutePopDisposition> willPop() {
-    if (!toastMessageBar.isDismissible) {
-      return Future.value(RoutePopDisposition.doNotPop);
-    }
-
-    return Future.value(RoutePopDisposition.pop);
-  }
+  RoutePopDisposition get popDisposition => toastMessageBar.isDismissible
+      ? RoutePopDisposition.pop
+      : RoutePopDisposition.doNotPop;
 
   @override
   Iterable<OverlayEntry> createOverlayEntries() {
@@ -152,7 +147,7 @@ class ToastMessageBarRoute<T> extends OverlayRoute<T> {
     }
 
     if (_filterColorAnimation != null) {
-      AnimatedBuilder(
+      return AnimatedBuilder(
         animation: _filterColorAnimation!,
         builder: (context, child) {
           return Container(
@@ -290,24 +285,22 @@ class ToastMessageBarRoute<T> extends OverlayRoute<T> {
     switch (status) {
       case AnimationStatus.completed:
         currentStatus = ToastMessageBarStatus.showing;
-        if (_onStatusChanged != null) _onStatusChanged!(currentStatus);
+        _onStatusChanged?.call(currentStatus);
         if (overlayEntries.isNotEmpty) overlayEntries.first.opaque = opaque;
 
         break;
       case AnimationStatus.forward:
         currentStatus = ToastMessageBarStatus.isAppearing;
-        if (_onStatusChanged != null) _onStatusChanged!(currentStatus);
+        _onStatusChanged?.call(currentStatus);
         break;
       case AnimationStatus.reverse:
         currentStatus = ToastMessageBarStatus.isHiding;
-        if (_onStatusChanged != null) _onStatusChanged!(currentStatus);
+        _onStatusChanged?.call(currentStatus);
         if (overlayEntries.isNotEmpty) overlayEntries.first.opaque = false;
         break;
       case AnimationStatus.dismissed:
-        assert(!overlayEntries.first.opaque);
-
         currentStatus = ToastMessageBarStatus.dismissed;
-        if (_onStatusChanged != null) _onStatusChanged!(currentStatus);
+        _onStatusChanged?.call(currentStatus);
 
         if (!isCurrent) {
           navigator!.finalizeRoute(this);
